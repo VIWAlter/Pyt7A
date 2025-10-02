@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profilans_7A - Фриланс Мессенджер</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="logo">Profilans_7A</div>
+        <div class="user-info">
+            <div class="avatar">Я</div>
+            <span>Фрилансер</span>
+        </div>
+    </header>
+    
+    <main>
+        <div class="left">
+            <div class="chat-header">
+                <div class="chat-avatar">З</div>
+                <div class="chat-info">
+                    <h3>Заказчица</h3>
+                    <p>Онлайн</p>
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+            </div>
+            
+            <div class="chat-input">
+                <textarea id="messageInput" placeholder="Введите сообщение..."></textarea>
+                <button id="sendButton">➤</button>
+            </div>
+        </div>
+        
+        <div class="right"><div class="progress-info">
+            <span id="progress">Задача 1 из 3</span>
+        </div>
+            <h2>Описание задачи</h2>
+            <div class="problem-description">
+                <p id="task"></p>
+                <p id="ishodniki"></p>
+                <p id="task_podr"></p>
+            </div>
+            
+            <div class="code-editor">
+                <div class="code-line"><span class="code-comment" id="code-1"></span></div>
+                <div class="code-line" id="code-2"></div>
+            </div>
+            
+            <div class="hint">
+                <h3>Подсказка</h3>
+                <p id="podskazka"></p>
+            </div>
+            
+            <div class="response-area">
+                <input type="text" id="codeInput" placeholder="Введите исправленный код...">
+                <button id="submitButton">Отправить</button>
+            </div>
+            <div id="responseMessage"></div>
+        </div>
+    </main>
+
+<script>
+const chatMessages = [
+    {
+        sender: "client",
+        name: "Марина (IT-компания 'Вектор')",
+        message: "Здравствуйте! У нас проблема с мессенджером - не отображается приветственное сообщение при входе пользователя.",
+        time: "10:05"
+    },
+    {
+        sender: "client", 
+        name: "Марина (IT-компания 'Вектор')",
+        message: "Стажер написал код, но он не работает. Можете помочь исправить?",
+        time: "10:06"
+    },
+    {
+        sender: "me",
+        name: "Я",
+        message: "Конечно, давайте посмотрим на код!",
+        time: "10:07"
+    }
+];
+
+const tasks = [
+    {
+        title: "Исправить код приветствия",
+        description: "Заказчица сообщает, что у них в мессенджере не отображается приветственное сообщение. Стажер написал код, но он не работает.",
+        codeComment: "# Этот код должен выводить приветствие",
+        code: "print Добро пожаловать",
+        hint: "Вспомните правильный синтаксис функции print в Python",
+        correctAnswer: 'print("Добро пожаловать")'
+    },
+    {
+        title: "Исправить переменные",
+        description: "Заказчица сообщает, что у них в мессенджере некорректные переменные",
+        codeComment: "# Этот код должен быть корректен",
+        code: "1age == Двенадцать",
+        hint: "Вспомните правильный синтаксис переменных в Python",
+        correctAnswer: 'age = "Двенадцать"'
+    },
+    {
+        title: "Переписать строчку с ошибкой",
+        description: "Заказчица сообщает, что у них ошибка в коде",
+        codeComment: "# Этот код должен быть корректен",
+        code: "age = 12 name = 'Alina' print('name - age лет')",
+        hint: "Вспомните правильный синтаксис переменных в Python",
+        correctAnswer: "print(name, '-', age, 'лет')"
+    }
+];
+
+let currentTaskIndex = 0;
+let currentMessageIndex = 0;
+let completedTasks = 0;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeChat();
+    loadTask(currentTaskIndex);
+    
+    document.getElementById('submitButton').addEventListener('click', checkCode);
+    document.getElementById('codeInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            checkCode();
+        }
+    });
+});
+
+function initializeChat() {
+    const chatContainer = document.querySelector('.left .chat-messages');
+    
+    showNextMessage();
+}
+
+function showNextMessage() {
+    if (currentMessageIndex < chatMessages.length) {
+        const message = chatMessages[currentMessageIndex];
+        const chatContainer = document.querySelector('.left .chat-messages');
+        
+        const messageElement = document.createElement('div');
+        messageElement.className = `message ${message.sender}-message`;
+        
+        messageElement.innerHTML = `
+            <div class="message-header">
+                <span class="sender-name">${message.name}</span>
+                <span class="message-time">${message.time}</span>
+            </div>
+            <div class="message-content">${message.message}</div>
+        `;
+        
+        chatContainer.appendChild(messageElement);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        
+        currentMessageIndex++;
+        
+        if (currentMessageIndex < chatMessages.length) {
+            setTimeout(showNextMessage, 1500);
+        }
+    }
+}
+
+function loadTask(index) {
+    const task = tasks[index];
+    
+    document.getElementById('task').textContent = `${index + 1}. ${task.title}`;
+    document.getElementById('task_podr').textContent = task.description;
+    document.getElementById('code-1').textContent = task.codeComment;
+    document.getElementById('code-2').textContent = task.code;
+    document.getElementById('podskazka').textContent = task.hint;
+    
+    document.getElementById('codeInput').value = '';
+    document.getElementById('responseMessage').textContent = '';
+    document.getElementById('responseMessage').className = '';
+    
+    updateProgress();
+}
+
+function updateProgress() {
+    const progressElement = document.getElementById('progress');
+    if (progressElement) {
+        progressElement.textContent = `Задача ${currentTaskIndex + 1} из ${tasks.length}`;
+    }
+}
+
+function checkCode() {
+    const userCode = document.getElementById('codeInput').value.trim();
+    const correctAnswer = tasks[currentTaskIndex].correctAnswer;
+    const responseMessage = document.getElementById('responseMessage');
+    
+    if (userCode === correctAnswer) {
+        responseMessage.textContent = "Спасибо, заработало, то что нужно!";
+        responseMessage.className = "success";
+        completedTasks++;
+        
+        setTimeout(() => {
+            addMessageToChat("me", `Отправил исправленный код: ${userCode}`, getCurrentTime());
+            
+            setTimeout(() => {
+                if (currentTaskIndex < tasks.length - 1) {
+                    addMessageToChat("client", "Отлично! Спасибо за помощь! Можете посмотреть еще одну проблему?", getCurrentTime());
+                    
+                    setTimeout(() => {
+                        currentTaskIndex++;
+                        loadTask(currentTaskIndex);
+                    }, 2000);
+                } else {
+                    addMessageToChat("client", "Великолепно! Все проблемы решены. Большое спасибо за помощь!", getCurrentTime());
+                    document.getElementById('submitButton').disabled = true;
+                    document.getElementById('codeInput').disabled = true;
+                }
+            }, 1500);
+        }, 1000);
+        
+    } else {
+        responseMessage.textContent = "Простите, это не то что мы хотели, может еще попробуете?";
+        responseMessage.className = "error";
+        
+        addMessageToChat("me", `Отправил на проверку: ${userCode}`, getCurrentTime());
+    }
+}
+
+function addMessageToChat(sender, message, time) {
+    const chatContainer = document.querySelector('.left .chat-messages');
+    const senderName = sender === "me" ? "Я" : "Марина (IT-компания 'Вектор')";
+    
+    const messageElement = document.createElement('div');
+    messageElement.className = `message ${sender}-message`;
+    
+    messageElement.innerHTML = `
+        <div class="message-header">
+            <span class="sender-name">${senderName}</span>
+            <span class="message-time">${time}</span>
+        </div>
+        <div class="message-content">${message}</div>
+    `;
+    
+    chatContainer.appendChild(messageElement);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function getCurrentTime() {
+    const now = new Date();
+    return now.getHours().toString().padStart(2, '0') + ':' + 
+           now.getMinutes().toString().padStart(2, '0');
+}
+</script>
+
+<style>
+.progress-info {
+    padding: 10px 20px;
+    background: #e3f2fd;
+    border-bottom: 1px solid #bbdefb;
+    font-weight: bold;
+    color: #1976d2;
+}
+
+.success {
+    color: #2e7d32;
+    font-weight: bold;
+    padding: 10px;
+    background: #e8f5e9;
+    border-radius: 4px;
+    margin-top: 10px;
+}
+
+.error {
+    color: #c62828;
+    font-weight: bold;
+    padding: 10px;
+    background: #ffebee;
+    border-radius: 4px;
+    margin-top: 10px;
+}
+</style>
+</body>
+</html>
